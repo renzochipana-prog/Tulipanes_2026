@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jardín de Mensajes 3D</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #f0f4f8;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* Pantalla de inicio para inicializar la experiencia */
+        #overlay-start {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #ffffff 0%, #f0f4f8 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.8s ease, visibility 0.8s;
+        }
+
+        #start-button {
+            padding: 20px 45px;
+            font-size: 1.2em;
+            background-color: #ff85a2;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(255, 133, 162, 0.4);
+            transition: all 0.3s ease;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        #start-button:hover {
+            transform: scale(1.05);
+            background-color: #d63384;
+            box-shadow: 0 15px 30px rgba(214, 51, 132, 0.4);
+        }
+
+        #ui-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            pointer-events: none;
+            color: #333;
+            z-index: 10;
+        }
+
+        .label {
+            background: rgba(255, 255, 255, 0.85);
+            padding: 20px 25px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+            pointer-events: auto;
+            border-left: 6px solid #ff85a2;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .dedication-container {
+            margin-top: 10px;
+            padding: 10px 15px;
+            background: linear-gradient(135deg, rgba(255, 133, 162, 0.1), rgba(255, 255, 255, 0.5));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+
+        .dedication {
+            display: block;
+            color: #d63384;
+            font-weight: 700;
+            font-size: 1.3em;
+            font-style: italic;
+            text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.8);
+            letter-spacing: 0.5px;
+        }
+
+        .heart-icon {
+            color: #ff4d6d;
+            font-size: 1.4em;
+            animation: heart-beat 1s infinite;
+        }
+
+        @keyframes heart-beat {
+            0% { transform: scale(1); }
+            15% { transform: scale(1.3); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.15); }
+            60% { transform: scale(1); }
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 5px rgba(255, 133, 162, 0.2); }
+            50% { box-shadow: 0 0 15px rgba(255, 133, 162, 0.4); }
+            100% { box-shadow: 0 0 5px rgba(255, 133, 162, 0.2); }
+        }
+
+        #message-card {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            background: rgba(255, 255, 255, 0.98);
+            padding: 35px;
+            border-radius: 25px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.15);
+            text-align: center;
+            max-width: 85%;
+            width: 420px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 100;
+            border: 1px solid rgba(255, 133, 162, 0.2);
+        }
+
+        #message-card.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+
+        #message-text {
+            color: #d63384;
+            font-size: 1.25em;
+            font-style: italic;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        #close-btn {
+            background: #ff85a2;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        #close-btn:hover {
+            background: #d63384;
+            transform: translateY(-2px);
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 30px;
+            width: 100%;
+            text-align: center;
+            color: #7a8ba3;
+            font-size: 0.8em;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Pantalla de Bienvenida -->
+    <div id="overlay-start">
+        <h1 style="color: #d63384; font-weight: 300; margin-bottom: 10px; font-size: 2.5em;">Tu Jardín Mágico</h1>
+        <p style="color: #888; margin-bottom: 35px; font-size: 1.1em;">Presiona para cultivar tus sentimientos</p>
+        <button id="start-button">Entrar al Jardín</button>
+    </div>
+
+    <div id="ui-container">
+        <div class="label">
+            <h2 style="margin: 0; color: #d63384; font-weight: 300; font-size: 1.5em;">Primavera Infinita</h2>
+            <p style="margin: 0; font-size: 0.85em; color: #666;">Toca las flores para descubrir mensajes</p>
+            <div class="dedication-container">
+                <span class="heart-icon">❤</span>
+                <span class="dedication">Para ti, mi sambita</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="message-card">
+        <p id="message-text"></p>
+        <button id="close-btn">Cerrar</button>
+    </div>
+
+    <div id="instructions">Haz clic en un tulipán para explorar</div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        let scene, camera, renderer, flowerGroup;
+        let isMouseDown = false;
+        let mouseX = 0, mouseY = 0;
+        let targetRotationX = 0.3, targetRotationY = 0;
+        let currentRotationX = 0.3, currentRotationY = 0;
+        
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        const TULIP_COLORS = [
+            { main: 0xff85a2, emissive: 0x441122 }, 
+            { main: 0xffffff, emissive: 0x222222 }, 
+            { main: 0xa349a4, emissive: 0x220022 }, 
+            { main: 0xfab1a0, emissive: 0x331111 }, 
+            { main: 0xff758c, emissive: 0x330011 }  
+        ];
+
+        const FRASES = [
+            "Eres la casualidad que estaba esperando",
+            "No te necesito para nada, pero te quiero para todo.",
+            "Me enamora cada detalle tuyo, por más pequeño que sea.",
+            "Seré breve: te amo.",
+            "Cada momento contigo es un tesoro.",
+            "Quizá tuviera una sonrisa como la tuya, dulce y honda.",
+            "«Eres la mujer de mis sueños y el amor de mi vida».",
+            "«Me enamoro cientos de veces al día y todas son de ti».",
+            "«Tus abrazos son mi refugio favorito».",
+            "«Tu sonrisa ilumina mi universo».",
+            "«Gracias por existir en mi vida»"
+        ];
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xeef2f7);
+            scene.fog = new THREE.Fog(0xeef2f7, 10, 30);
+
+            camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 2, 16);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            document.body.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+            scene.add(ambientLight);
+
+            const sunLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            sunLight.position.set(5, 15, 5);
+            sunLight.castShadow = true;
+            scene.add(sunLight);
+
+            flowerGroup = new THREE.Group();
+            scene.add(flowerGroup);
+
+            // Generar flores
+            for (let i = 0; i < 25; i++) {
+                const x = (Math.random() - 0.5) * 12;
+                const z = (Math.random() - 0.5) * 8;
+                const colorIdx = Math.floor(Math.random() * TULIP_COLORS.length);
+                createRealisticTulip(x, z, TULIP_COLORS[colorIdx]);
+            }
+
+            const floorGeo = new THREE.CircleGeometry(20, 32);
+            const floorMat = new THREE.MeshStandardMaterial({ color: 0x76a855, roughness: 1 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -4;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            window.addEventListener('resize', onWindowResize, false);
+            document.addEventListener('mousedown', onPointerDown);
+            document.addEventListener('mouseup', onPointerUp);
+            document.addEventListener('mousemove', onPointerMove);
+            document.addEventListener('touchstart', (e) => onPointerDown(e.touches[0]), {passive: false});
+            document.addEventListener('touchend', onPointerUp);
+            document.addEventListener('touchmove', (e) => onPointerMove(e.touches[0]), {passive: false});
+
+            document.getElementById('close-btn').onclick = hideMessage;
+
+            document.getElementById('start-button').onclick = function() {
+                const overlay = document.getElementById('overlay-start');
+                overlay.style.opacity = '0';
+                overlay.style.visibility = 'hidden';
+            };
+
+            animate();
+        }
+
+        function createRealisticTulip(x, z, colorSet) {
+            const tulip = new THREE.Group();
+            const height = 3 + Math.random() * 2;
+            
+            const stemPoints = [
+                new THREE.Vector3(x, -4, z),
+                new THREE.Vector3(x + (Math.random()-0.5), -4 + height/2, z + (Math.random()-0.5)),
+                new THREE.Vector3(x + (Math.random()-0.5), -4 + height, z + (Math.random()-0.5))
+            ];
+            const curve = new THREE.CatmullRomCurve3(stemPoints);
+            const stemGeo = new THREE.TubeGeometry(curve, 20, 0.08, 8, false);
+            const stemMat = new THREE.MeshStandardMaterial({ color: 0x5a8a42, roughness: 0.9 });
+            const stem = new THREE.Mesh(stemGeo, stemMat);
+            stem.castShadow = true;
+            tulip.add(stem);
+
+            const head = new THREE.Group();
+            head.position.copy(stemPoints[2]);
+
+            const petalMat = new THREE.MeshStandardMaterial({ 
+                color: colorSet.main,
+                emissive: colorSet.emissive,
+                side: THREE.DoubleSide,
+                roughness: 0.7
+            });
+
+            const petalGeo = new THREE.SphereGeometry(0.5, 32, 16, 0, Math.PI * 0.8, 0, Math.PI);
+
+            for (let i = 0; i < 5; i++) {
+                const petal = new THREE.Mesh(petalGeo, petalMat);
+                petal.scale.set(0.8, 1.2, 0.4);
+                petal.rotation.y = (i / 5) * Math.PI * 2;
+                petal.rotation.x = 0.4 + Math.random() * 0.2; 
+                petal.position.y = 0.4;
+                petal.userData.isPetal = true;
+                head.add(petal);
+            }
+            tulip.add(head);
+
+            // Añadir hojas verdes
+            const leafGeo = new THREE.CylinderGeometry(0.2, 0.05, 2.5, 8);
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x5a8a42, roughness: 0.9 });
+            for(let l=0; l<2; l++) {
+                const leaf = new THREE.Mesh(leafGeo, leafMat);
+                leaf.scale.set(1, 1, 0.1);
+                leaf.position.set(x + (l==0?0.3:-0.3), -2.5 + l, z);
+                leaf.rotation.z = l==0?0.6:-0.6;
+                leaf.rotation.y = Math.random() * Math.PI;
+                tulip.add(leaf);
+            }
+
+            tulip.userData = { 
+                offset: Math.random() * Math.PI * 2,
+                speed: 0.0008 + Math.random() * 0.001 
+            };
+            flowerGroup.add(tulip);
+        }
+
+        function onPointerDown(event) {
+            isMouseDown = true;
+            mouseX = event.clientX;
+            mouseY = event.clientY;
+
+            const rect = renderer.domElement.getBoundingClientRect();
+            const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            const y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+            
+            mouse.set(x, y);
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(flowerGroup.children, true);
+            
+            if (intersects.length > 0) {
+                let foundPetal = false;
+                intersects.forEach(intersect => {
+                    if (intersect.object.userData.isPetal) foundPetal = true;
+                });
+                
+                if (foundPetal) {
+                    showMessage();
+                }
+            }
+        }
+
+        function onPointerUp() {
+            isMouseDown = false;
+        }
+
+        function onPointerMove(event) {
+            if (isMouseDown) {
+                const cx = event.clientX;
+                const cy = event.clientY;
+                const deltaX = cx - mouseX;
+                const deltaY = cy - mouseY;
+                targetRotationY += deltaX * 0.005;
+                targetRotationX += deltaY * 0.005;
+                mouseX = cx;
+                mouseY = cy;
+            }
+        }
+
+        function showMessage() {
+            const card = document.getElementById('message-card');
+            const text = document.getElementById('message-text');
+            const randomIndex = Math.floor(Math.random() * FRASES.length);
+            text.innerText = FRASES[randomIndex];
+            card.classList.add('active');
+        }
+
+        function hideMessage() {
+            document.getElementById('message-card').classList.remove('active');
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            currentRotationX += (targetRotationX - currentRotationX) * 0.05;
+            currentRotationY += (targetRotationY - currentRotationY) * 0.05;
+            flowerGroup.rotation.y = currentRotationY;
+            flowerGroup.rotation.x = currentRotationX;
+            const time = Date.now();
+            flowerGroup.children.forEach(child => {
+                if(child.userData.offset) {
+                    child.rotation.z = Math.sin(time * child.userData.speed + child.userData.offset) * 0.04;
+                }
+            });
+            renderer.render(scene, camera);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
